@@ -78,8 +78,6 @@ jobs:
           # Avant WooCommerce : après son activation, cette installation ne s’exécute plus (WooCommerce 11.4).
           wp plugin install plugin-check --activate --path=wp
           wp plugin install woocommerce --activate --path=wp
-          # La première commande WP-CLI après WooCommerce 11.4 peut s’arrêter sans erreur : on l’absorbe.
-          wp option get siteurl --path=wp || true
           cp -r dist/g2rd-woocommerce-promotions wp/wp-content/plugins/g2rd-woocommerce-promotions
 
       - name: Install Plugin Check + activate plugin

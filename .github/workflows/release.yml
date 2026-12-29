@@ -155,10 +155,10 @@ jobs:
             --admin_user=admin --admin_password='AdminPass!2026' \
             --admin_email=admin@example.test --skip-email
           wp plugin install woocommerce --activate
-          # La première commande WP-CLI après WooCommerce 11.4 peut s’arrêter sans erreur : on l’absorbe.
-          wp option get siteurl || true
 
           unzip -q "$ROOT/dist/g2rd-woocommerce-promotions-${PLUGIN_VERSION}.zip" -d wp-content/plugins/
+          # WooCommerce 11.4 : la première commande « wp plugin » après son activation ne fait rien, d’où le double appel.
+          wp plugin activate g2rd-woocommerce-promotions
           wp plugin activate g2rd-woocommerce-promotions
           ACTIVE="$(wp plugin list --status=active --field=name)"
           echo "Plugins actifs: $ACTIVE"
