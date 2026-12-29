@@ -38,7 +38,7 @@
     "lint:fix": "phpcbf --standard=phpcs.xml.dist",
     "lint:security": "phpcs --standard=phpcs-security.xml --runtime-set ParanoiaMode 0",
     "analyse": "phpstan analyse --memory-limit=1G",
-    "js:check": "node --check assets/admin.js",
+    "js:check": ["node --check assets/admin.js", "node --check assets/admin-order.js"],
     "ci": [
       "@test",
       "@js:check",

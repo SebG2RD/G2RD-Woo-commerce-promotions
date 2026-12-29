@@ -6,6 +6,7 @@ namespace {
     $GLOBALS['opts']=[];$GLOBALS['roles']=[];$GLOBALS['logged']=false;$GLOBALS['admin']=false;$GLOBALS['cartobj']=(object)['session'=>null,'cart'=>null];
     $GLOBALS['termmap']=[10=>['product_brand'=>[1],'product_cat'=>[11]],20=>['product_brand'=>[2],'product_cat'=>[12]],30=>['product_brand'=>[1],'product_cat'=>[13]]];
     function get_option($k,$default=false){return $GLOBALS['opts'][$k]??$default;}
+    function get_userdata($id){return isset($GLOBALS['users'][$id])?(object)['roles'=>$GLOBALS['users'][$id]]:false;}
     function wp_get_current_user(){return (object)['roles'=>$GLOBALS['roles']];}
     function is_user_logged_in(){return $GLOBALS['logged'];}
     function get_current_user_id(){return $GLOBALS['logged']?123:0;}
@@ -61,17 +62,20 @@ namespace {
         function set_price($p){$this->price=(string)$p;}function get_meta($key,$single=true,$context='view'){return $this->meta[$key]??'';}
     }
     class WC_Order_Item_Product {
-        public array $meta=[];function __construct(public float $qty,public float $subtotal,public float $tax){}
+        public array $meta=[];function __construct(public float $qty,public float $subtotal,public float $tax,public ?WC_Product $product=null){}
+        public float $total=0;function get_product(){return $this->product?clone $this->product:false;}function get_name(){return 'Article';}
+        function set_subtotal($v){$this->subtotal=(float)$v;}function set_total($v){$this->total=(float)$v;}function delete_meta_data($k){unset($this->meta[$k]);}function save(){}
         function get_quantity(){return $this->qty;}function get_subtotal(){return $this->subtotal;}function get_subtotal_tax(){return $this->tax;}
         function update_meta_data($k,$v){$this->meta[$k]=$v;}function get_meta($k,$single=true){return $this->meta[$k]??'';}
     }
-    class WC_Order {function __construct(public array $items=[]){ }function get_currency(){return 'EUR';}function get_items($t='line_item'){return $this->items;}}
+    class WC_Order {function __construct(public array $items=[]){ }public bool $editable=true;public array $notes=[];
+        function is_editable(){return $this->editable;}function get_coupons(){return [];}function calculate_taxes($a=[]){}function calculate_totals($t=true){}function add_order_note($n,...$a){$this->notes[]=$n;}function get_currency(){return 'EUR';}function get_items($t='line_item'){return $this->items;}}
     class MockCart {public array $coupons=[];function __construct(public array $cart_contents){}function get_cart(){return $this->cart_contents;}function get_coupons(){return $this->coupons;}}
 }
 namespace G2RD\Promotions {
-    if(!defined('G2RD_PROMO_VERSION')) define('G2RD_PROMO_VERSION','1.1.2');
+    if(!defined('G2RD_PROMO_VERSION')) define('G2RD_PROMO_VERSION','1.2.0');
     if(!defined('G2RD_PROMO_FILE')) define('G2RD_PROMO_FILE',__DIR__.'/../g2rd-woocommerce-promotions.php');
-    require_once __DIR__.'/../includes/Rules.php';require_once __DIR__.'/../includes/Repository.php';require_once __DIR__.'/../includes/Pricing.php';require_once __DIR__.'/../includes/Orders.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/Updater.php';
+    require_once __DIR__.'/../includes/Rules.php';require_once __DIR__.'/../includes/Repository.php';require_once __DIR__.'/../includes/Pricing.php';require_once __DIR__.'/../includes/Orders.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/OrderPromotions.php';require_once __DIR__.'/../includes/Updater.php';
     $tests=0;$fail=0;$GLOBALS['transients']=[];
     function expect($actual,$expected,string $label):void {global $tests,$fail;$tests++;if($actual!==$expected){$fail++;echo "FAIL $label: ".var_export($actual,true)." expected ".var_export($expected,true)."\n";}else echo "PASS $label\n";}
     /** One rule of a campaign. */
@@ -144,6 +148,19 @@ namespace G2RD\Promotions {
     $set([rule(1,0,['on_sale'=>'include','rules'=>[r(['type'=>'fixed','value'=>26,'brands'=>[1]])]])]);expect($sale->get_price(),'26.00','include mode applies even above the old sale price');
     $future=new \WC_Product(10,'30','25');$future->sale_from=time()+86400;$future->price='30';$set([rule()]);expect($GLOBALS['pricing']->quote($future)['price'],24.0,'scheduled native sale not started: campaign applies');
     $expired=new \WC_Product(10,'30','25');$expired->sale_to=time()-60;$expired->price='30';expect($GLOBALS['pricing']->quote($expired)['price'],24.0,'expired native sale: campaign applies');
+
+    // --- Manual orders in the back office ---
+    $GLOBALS['users']=[7=>['wholesale_customer']];
+    $set([rule(5,20,['enabled'=>false,'start'=>1,'end'=>2,'profiles'=>['wholesale']])]);$engine=$GLOBALS['pricing'];$manual=new OrderPromotions($repo,$engine,new Orders($engine));
+    $line=new \WC_Order_Item_Product(2,60,0,new \WC_Product(10));$skip=new \WC_Order_Item_Product(1,30,0,new \WC_Product(20));$order=new \WC_Order([1=>$line,2=>$skip]);
+    $manual->apply($order,5,0,0);
+    expect([$line->subtotal,$line->total,$line->meta[Orders::META]['saving_net']],[48.0,48.0,12.0],'manual order: expired draft applied, profile overridden, snapshot written');
+    expect([$skip->subtotal,$skip->meta],[30.0,[]],'manual order: non matching line untouched');
+    $manual->apply($order,5,1,0);expect($line->total,48.0,'manual order: second run does not stack');
+    $manual->apply($order,0,1,0);expect([$line->total,isset($line->meta[Orders::META])],[60.0,false],'manual order: promotion removed');
+    expect([$engine->context(7)['profile'],$engine->context(0)['profile']],['wholesale','guest'],'manual order: context of the customer, not of the manager');
+    $manual->apply($order,5,0,7);expect($line->total,60.0,'manual order: wholesale customer without a wholesale price is left alone');
+    $order->editable=false;$refused=false;try{$manual->apply($order,5,0,0);}catch(\RuntimeException $e){$refused=true;}expect([$refused,$line->total],[true,60.0],'manual order: paid order refused');
 
     // --- Campaigns saved by 1.0.x ---
     $legacy=(new \ReflectionMethod(Repository::class,'decode'))->invoke(null,['id'=>'3','name'=>'Old','rate'=>'15.000','enabled'=>'1','starts'=>'1','ends'=>'2','updated'=>'0','conditions'=>json_encode(['profiles'=>['guest'],'brands'=>[1],'categories'=>[],'coupons'=>true,'brand_taxonomy'=>'product_brand'])]);

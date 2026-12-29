@@ -13,6 +13,7 @@ $zip_path = $root . '/' . $slug . '.zip';
 
 $exclude_dirs = [
 	'.git',
+	'.omc',
 	'.github',
 	'.ci-refs',
 	'.claude',

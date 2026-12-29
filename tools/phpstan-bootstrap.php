@@ -30,6 +30,11 @@ if (!function_exists('WC')) {
 		];
 	}
 }
+if (!function_exists('wc_get_order')) {
+	function wc_get_order($id) {
+		return false;
+	}
+}
 if (!function_exists('wc_get_product')) {
 	function wc_get_product($id) {
 		return false;
@@ -110,6 +115,8 @@ if (!function_exists('as_enqueue_async_action')) {
 }
 if (!class_exists('WC_Coupon', false)) {
 	class WC_Coupon {
+		public function __construct($data = '') {}
+		public function get_code() { return ''; }
 		public function get_individual_use($context = 'view') { return false; }
 	}
 }
@@ -162,6 +169,13 @@ if (!class_exists('WC_Order', false)) {
 		public function get_currency() { return 'EUR'; }
 		public function get_items($type = 'line_item') { return []; }
 		public function get_prices_include_tax() { return false; }
+		public function is_editable() { return false; }
+		public function get_customer_id() { return 0; }
+		public function get_coupons() { return []; }
+		public function recalculate_coupons() {}
+		public function calculate_taxes($args = []) {}
+		public function calculate_totals($and_taxes = true) { return 0.0; }
+		public function add_order_note($note, $is_customer_note = 0, $added_by_user = false) { return 0; }
 		public function has_status($status) { return false; }
 		public function get_qty_refunded_for_item($item_id) { return 0; }
 		public function get_total_refunded_for_item($item_id) { return 0; }
@@ -170,6 +184,11 @@ if (!class_exists('WC_Order', false)) {
 }
 if (!class_exists('WC_Order_Item_Product', false)) {
 	class WC_Order_Item_Product {
+		public function get_order() { return false; }
+		public function get_name() { return ''; }
+		public function get_product() { return false; }
+		public function set_subtotal($value) {}
+		public function set_total($value) {}
 		public function get_quantity() { return 0; }
 		public function get_subtotal() { return 0; }
 		public function get_subtotal_tax() { return 0; }

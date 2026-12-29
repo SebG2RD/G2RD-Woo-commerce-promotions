@@ -64,9 +64,11 @@ final class Pricing {
         }
         return true;
     }
-    public function context(): array {
-        $s=$this->repo->settings(); $roles=(array)wp_get_current_user()->roles;
-        if (!is_user_logged_in()) return ['profile'=>'guest','role'=>''];
+    /** Current visitor, or the given customer (0 = guest) for a manual order. */
+    public function context(?int $user_id=null): array {
+        $s=$this->repo->settings();
+        $user=$user_id===null?wp_get_current_user():($user_id?get_userdata($user_id):false); $roles=$user?(array)$user->roles:[];
+        if (!($user_id===null?is_user_logged_in():(bool)$user)) return ['profile'=>'guest','role'=>''];
         // Configuration order is authoritative if a user has several wholesale roles.
         foreach($s['wholesale_roles'] as $role) if(in_array($role,$roles,true)) return ['profile'=>'wholesale','role'=>$role];
         // Fail closed for common unconfigured wholesale roles.

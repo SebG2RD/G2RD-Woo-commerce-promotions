@@ -148,4 +148,4 @@ jobs:
         with:
           node-version: '22'
       - name: Vérifier assets/admin.js
-        run: node --check assets/admin.js
+        run: node --check assets/admin.js && node --check assets/admin-order.js

@@ -90,13 +90,15 @@ Les totaux ne doivent jamais soustraire deux fois l'économie. Tester le modèle
 | Commande existante après expiration/suppression | Prix et snapshot inchangés |
 | Remboursement partiel / total | Remboursement basé sur le montant payé, statistiques cohérentes |
 | WP Rocket et cache CDN, deux navigateurs et rôles | Aucun prix Wholesale visible publiquement, aucun prix expiré |
+| Commande manuelle : appliquer une campagne à une ligne, puis à tous, puis la retirer | Prix, TVA, Total Savings et note de commande corrects après « Créer » |
+| Commande manuelle pour un client Wholesale / hors pays de la boutique | Tarif de base du client, TVA de son adresse |
 | Permissions / nonce | Rôle sans manage_woocommerce refusé, requêtes sans nonce refusées |
 | Erreur d'installation des tables | Moteur désactivé, avis administrateur |
 | Prix de référence B2C sur 30 jours | Vérification externe indispensable : non implémenté dans cette version |
 
 ## Vérifications effectuées hors WordPress
 
-`php tests/run.php` : 83 assertions sur des simulations des APIs WordPress et WooCommerce. `php -l` sur chaque fichier PHP et `node --check assets/admin.js`. Aucune installation WordPress, base WooCommerce, passerelle de paiement ou extension Wholesale réelle n'est disponible dans l'environnement de génération. Ces tests ne constituent pas une homologation de production.
+`php tests/run.php` : 95 assertions sur des simulations des APIs WordPress et WooCommerce. `php -l` sur chaque fichier PHP et `node --check` sur les deux scripts admin. Aucune installation WordPress, base WooCommerce, passerelle de paiement ou extension Wholesale réelle n'est disponible dans l'environnement de génération. Ces tests ne constituent pas une homologation de production.
 
 ## Maintenance
 

@@ -17,12 +17,12 @@ final class Orders {
         if($item instanceof \WC_Order_Item_Product) $item->update_meta_data('_g2rd_cart_key',$key);
         $this->snapshot($item,$values,$order);
     }
-    private function snapshot($item,array $line,$order): void {
+    public function snapshot($item,array $line,$order,array $tax=[]): void {
         if (empty($line['g2rd_promotion']) || !$item instanceof \WC_Order_Item_Product) return;
         $q=$line['g2rd_promotion']; $p=$line['data']??null; $qty=(float)$item->get_quantity();
         if(!$p instanceof \WC_Product || $qty<=0 || abs((float)$p->get_price()-(float)$q['price'])>0.00001) return;
-        $base_net=(float)wc_get_price_excluding_tax($p,['qty'=>$qty,'price'=>$q['base']]);
-        $base_gross=(float)wc_get_price_including_tax($p,['qty'=>$qty,'price'=>$q['base']]);
+        $base_net=(float)wc_get_price_excluding_tax($p,['qty'=>$qty,'price'=>$q['base']]+$tax);
+        $base_gross=(float)wc_get_price_including_tax($p,['qty'=>$qty,'price'=>$q['base']]+$tax);
         $net=(float)$item->get_subtotal(); $gross=$net+(float)$item->get_subtotal_tax();
         $precision=wc_get_price_decimals();
         $q['quantity']=$qty; $q['base_net']=round($base_net,$precision); $q['base_gross']=round($base_gross,$precision);

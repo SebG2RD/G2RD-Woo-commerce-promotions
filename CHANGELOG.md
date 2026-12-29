@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 — promotions sur les commandes manuelles
+
+- Écran de commande : choix d'une campagne par ligne (« Appliquer ») ou pour toute la commande (« Appliquer à tous »), et retrait de la promotion. La promotion déjà posée sur une ligne est présélectionnée.
+- Toutes les campagnes sont proposées (brouillon, programmée, active, expirée), sans tenir compte du profil ciblé ; les règles d'articles, les exclusions et l'option « déjà en promotion » restent appliquées.
+- Réservé aux commandes modifiables et à la permission manage_woocommerce ; une note de commande trace chaque application.
+
 ## 1.1.2 — libellés client et facture PDF
 
 - Panier, commande, e-mails et factures : « Total Savings » remplace « Économie G2RD (déjà déduite) ».
