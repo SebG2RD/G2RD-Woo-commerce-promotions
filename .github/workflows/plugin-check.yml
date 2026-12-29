@@ -75,6 +75,8 @@ jobs:
             --url=http://example.test --title="Plugin Check" \
             --admin_user=admin --admin_password='AdminPass!2026' \
             --admin_email=admin@example.test --skip-email
+          # Avant WooCommerce : après son activation, cette installation ne s’exécute plus (WooCommerce 11.4).
+          wp plugin install plugin-check --activate --path=wp
           wp plugin install woocommerce --activate --path=wp
           # La première commande WP-CLI après WooCommerce 11.4 peut s’arrêter sans erreur : on l’absorbe.
           wp option get siteurl --path=wp || true
@@ -83,7 +85,6 @@ jobs:
       - name: Install Plugin Check + activate plugin
         run: |
           set -euo pipefail
-          wp plugin install plugin-check --activate --path=wp
           wp plugin activate g2rd-woocommerce-promotions --path=wp
           wp --path=wp plugin list
 
